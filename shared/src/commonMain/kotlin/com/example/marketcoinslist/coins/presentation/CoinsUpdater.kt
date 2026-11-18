@@ -16,9 +16,37 @@ class CoinsUpdater : StateUpdater<CoinsState, CoinsAction, CoinsSideEffect, Coin
             }
             is CoinsAction.RefreshCoins -> {
                 StateHolder(
-                    state = currentState,
+                    state = currentState.copy(currentPage = 1, hasMorePages = true),
                     effects = setOf(CoinsSideEffect.LoadCoins),
-                    events = setOf(CoinsEvent.ShowLoadingAnimation(LoadingInfo()))
+                    events = setOf(
+                        if (action.isSwipe) CoinsEvent.ShowLoadingAnimation(null, true)
+                        else CoinsEvent.ShowLoadingAnimation(LoadingInfo(), false)
+                    )
+                )
+            }
+            is CoinsAction.LoadNextPage -> {
+                if (currentState.isLoadingMore || !currentState.hasMorePages) {
+                    StateHolder(currentState)
+                } else {
+                    StateHolder(
+                        state = currentState.copy(isLoadingMore = true),
+                        effects = setOf(CoinsSideEffect.LoadNextPage(currentState.currentPage + 1))
+                    )
+                }
+            }
+            is CoinsAction.PageLoaded -> {
+                StateHolder(
+                    state = currentState.copy(
+                        currentPage = action.nextPage,
+                        isLoadingMore = false,
+                        hasMorePages = action.hasMorePages
+                    )
+                )
+            }
+            is CoinsAction.PageLoadFailed -> {
+                StateHolder(
+                    state = currentState.copy(isLoadingMore = false),
+                    events = setOf(CoinsEvent.ShowNotification(action.notificationInfo))
                 )
             }
             is CoinsAction.CoinsRefreshed -> {

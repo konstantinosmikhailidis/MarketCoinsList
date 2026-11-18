@@ -1,22 +1,17 @@
 package com.example.marketcoinslist.watch_list.presentation.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,6 +27,7 @@ import com.example.marketcoinslist.coins.presentation.FilterType
 import com.example.marketcoinslist.coins.presentation.ui.CoinItem
 import com.example.marketcoinslist.core.notification.LoadingInfo
 import com.example.marketcoinslist.core.notification.NotificationInfo
+import com.example.marketcoinslist.ui_element.CoinTopBar
 import com.example.marketcoinslist.utils.isNotNull
 import com.example.marketcoinslist.watch_list.presentation.WatchListAction
 import com.example.marketcoinslist.watch_list.presentation.WatchListEvent
@@ -78,46 +74,14 @@ fun WatchListScreen(
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(title = { Text(text = stringResource(Res.string.watch_list_title)) })
-
-                if (state.coins.isNotEmpty()) {
-                    LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .hazeSource(hazeState),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        item {
-                            FilterChip(
-                                selected = state.filterType == FilterType.ALL,
-                                onClick = { viewModel.handle(WatchListAction.SetFilter(FilterType.ALL)) },
-                                label = { Text("All") }
-                            )
-                        }
-                        item {
-                            FilterChip(
-                                selected = state.filterType == FilterType.TOP_50,
-                                onClick = { viewModel.handle(WatchListAction.SetFilter(FilterType.TOP_50)) },
-                                label = { Text("Top 50") }
-                            )
-                        }
-                        item {
-                            FilterChip(
-                                selected = state.filterType == FilterType.GAINERS,
-                                onClick = { viewModel.handle(WatchListAction.SetFilter(FilterType.GAINERS)) },
-                                label = { Text("Gainers") }
-                            )
-                        }
-                        item {
-                            FilterChip(
-                                selected = state.filterType == FilterType.LOSERS,
-                                onClick = { viewModel.handle(WatchListAction.SetFilter(FilterType.LOSERS)) },
-                                label = { Text("Losers") }
-                            )
-                        }
+                CoinTopBar(
+                    title = stringResource(Res.string.watch_list_title),
+                    hazeState = hazeState,
+                    filterType = state.filterType,
+                    onClickFilterChip = {
+                        viewModel.handle(WatchListAction.SetFilter(it))
                     }
-                }
+                )
             }
         }
     ) { paddingValues ->

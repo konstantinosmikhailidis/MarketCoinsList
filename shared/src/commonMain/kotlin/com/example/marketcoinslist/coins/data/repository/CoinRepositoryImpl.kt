@@ -30,9 +30,9 @@ class CoinRepositoryImpl(
         }
     }
 
-    override suspend fun refreshCoins(force: Boolean): Result<Unit> {
+    override suspend fun refreshCoins(page: Int, perPage: Int): Result<Boolean> {
         return try {
-            val remoteCoins = api.getCoinsMarkets()
+            val remoteCoins = api.getCoinsMarkets(page = page, perPage = perPage)
             withContext(Dispatchers.IO) {
                 db.marketCoinsDatabaseQueries.transaction {
                     remoteCoins.forEach { dto ->
@@ -49,7 +49,7 @@ class CoinRepositoryImpl(
                     }
                 }
             }
-            Result.success(Unit)
+            Result.success(remoteCoins.size >= perPage)
         } catch (e: Exception) {
             e.printStackTrace()
             Result.failure(e)

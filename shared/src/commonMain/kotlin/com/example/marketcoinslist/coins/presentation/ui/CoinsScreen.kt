@@ -3,7 +3,6 @@ package com.example.marketcoinslist.coins.presentation.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,22 +14,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import com.example.marketcoinslist.theme.PrimaryNeon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,18 +57,15 @@ import com.example.marketcoinslist.theme.LossRed
 import com.example.marketcoinslist.theme.ProfitGreen
 import com.example.marketcoinslist.theme.StarActive
 import com.example.marketcoinslist.theme.StarInactive
+import com.example.marketcoinslist.ui_element.CoinTopBar
 import com.example.marketcoinslist.ui_element.VerticalSpacer
 import com.example.marketcoinslist.utils.EMPTY_VALUE
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import marketcoinslist.shared.generated.resources.Res
-import marketcoinslist.shared.generated.resources.all
-import marketcoinslist.shared.generated.resources.gainers
-import marketcoinslist.shared.generated.resources.losers
 import marketcoinslist.shared.generated.resources.market_coins_title
 import marketcoinslist.shared.generated.resources.no_chart_data_available
 import marketcoinslist.shared.generated.resources.retry
-import marketcoinslist.shared.generated.resources.top_fifty
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -83,12 +80,20 @@ fun CoinsScreen(
     val state by viewModel.observeUiState().collectAsState()
     var isLoading by rememberSaveable { mutableStateOf(true) }
 
+    @OptIn(ExperimentalMaterial3Api::class)
+    val pullRefreshState = rememberPullToRefreshState()
+
     LaunchedEffect(Unit) {
         viewModel.observeEvent().collect { event ->
             when (event) {
                 is CoinsEvent.ShowLoadingAnimation -> {
-                    onShowLoadingAnimation(event.loadingInfo)
-                    isLoading = event.loadingInfo != null
+                    if (event.isSwipeRefresh) {
+                        isLoading = event.loadingInfo != null || event.isSwipeRefresh
+                        onShowLoadingAnimation(null) // не показываем CircleLoader при свайпе
+                    } else {
+                        isLoading = event.loadingInfo != null
+                        onShowLoadingAnimation(event.loadingInfo)
+                    }
                 }
 
                 is CoinsEvent.ShowNotification -> onShowNotification(event.notificationInfo)
@@ -106,140 +111,14 @@ fun CoinsScreen(
     Scaffold(
         containerColor = colorScheme.primary,
         topBar = {
-            Column {
-                TopAppBar(
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = colorScheme.primary
-                    ),
-                    title = {
-                        Text(
-                            text = stringResource(Res.string.market_coins_title),
-                            color = colorScheme.onPrimary
-                        )
-                    }
-                )
-
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .hazeSource(hazeState),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item {
-                        val isSelectedAll = state.filterType == FilterType.ALL
-                        FilterChip(
-                            selected = isSelectedAll,
-                            onClick = { viewModel.handle(CoinsAction.SetFilter(FilterType.ALL)) },
-                            shape = RoundedCornerShape(percent = 50),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelectedAll,
-                                borderColor = colorScheme.outline,
-                                selectedBorderColor = colorScheme.onSurfaceVariant,
-                                selectedBorderWidth = 2.dp,
-                                borderWidth = 1.dp
-                            ),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colorScheme.surface,
-                                selectedContainerColor = colorScheme.surfaceVariant,
-                                labelColor = colorScheme.onSurface,
-                                selectedLabelColor = colorScheme.onSurfaceVariant
-                            ),
-                            label = {
-                                Text(
-                                    text = stringResource(Res.string.all),
-                                    style = typography.labelMedium
-                                )
-                            }
-                        )
-                    }
-                    item {
-                        val isSelectedTop50 = state.filterType == FilterType.TOP_50
-                        FilterChip(
-                            selected = isSelectedTop50,
-                            onClick = { viewModel.handle(CoinsAction.SetFilter(FilterType.TOP_50)) },
-                            shape = RoundedCornerShape(percent = 50),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelectedTop50,
-                                borderColor = colorScheme.outline,
-                                selectedBorderColor = colorScheme.onSurfaceVariant,
-                                selectedBorderWidth = 2.dp,
-                                borderWidth = 1.dp
-                            ),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colorScheme.surface,
-                                selectedContainerColor = colorScheme.surfaceVariant,
-                                labelColor = colorScheme.onSurface,
-                                selectedLabelColor = colorScheme.onSurfaceVariant
-                            ),
-                            label = {
-                                Text(
-                                    text = stringResource(Res.string.top_fifty),
-                                    style = typography.labelMedium
-                                )
-                            }
-                        )
-                    }
-                    item {
-                        val isSelectedGainers = state.filterType == FilterType.GAINERS
-                        FilterChip(
-                            selected = isSelectedGainers,
-                            onClick = { viewModel.handle(CoinsAction.SetFilter(FilterType.GAINERS)) },
-                            shape = RoundedCornerShape(percent = 50),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelectedGainers,
-                                borderColor = colorScheme.outline,
-                                selectedBorderColor = colorScheme.onSurfaceVariant,
-                                selectedBorderWidth = 2.dp,
-                                borderWidth = 1.dp
-                            ),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colorScheme.surface,
-                                selectedContainerColor = colorScheme.surfaceVariant,
-                                labelColor = colorScheme.onSurface,
-                                selectedLabelColor = colorScheme.onSurfaceVariant
-                            ),
-                            label = {
-                                Text(
-                                    text = stringResource(Res.string.gainers),
-                                    style = typography.labelMedium
-                                )
-                            }
-                        )
-                    }
-                    item {
-                        val isSelectedLosers = state.filterType == FilterType.LOSERS
-                        FilterChip(
-                            selected = isSelectedLosers,
-                            onClick = { viewModel.handle(CoinsAction.SetFilter(FilterType.LOSERS)) },
-                            shape = RoundedCornerShape(percent = 50),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelectedLosers,
-                                borderColor = colorScheme.outline,
-                                selectedBorderColor = colorScheme.onSurfaceVariant,
-                                selectedBorderWidth = 2.dp,
-                                borderWidth = 1.dp
-                            ),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = colorScheme.surface,
-                                selectedContainerColor = colorScheme.surfaceVariant,
-                                labelColor = colorScheme.onSurface,
-                                selectedLabelColor = colorScheme.onSurfaceVariant
-                            ),
-                            label = {
-                                Text(
-                                    text = stringResource(Res.string.losers),
-                                    style = typography.labelMedium
-                                )
-                            }
-                        )
-                    }
+            CoinTopBar(
+                title = stringResource(Res.string.market_coins_title),
+                hazeState = hazeState,
+                filterType = state.filterType,
+                onClickFilterChip = {
+                    viewModel.handle(CoinsAction.SetFilter(it))
                 }
-            }
+            )
         }
     ) { paddingValues ->
         Box(
@@ -250,34 +129,74 @@ fun CoinsScreen(
             if (!isLoading && state.coins.isEmpty()) {
                 ErrorView(
                     error = stringResource(Res.string.no_chart_data_available),
-                    onRetry = { viewModel.handle(CoinsAction.RefreshCoins) },
+                    onRetry = { viewModel.handle(CoinsAction.RefreshCoins(isSwipe = false)) },
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                colorScheme.primary,
-                                colorScheme.surfaceVariant
-                            )
+                @OptIn(ExperimentalMaterial3Api::class)
+                PullToRefreshBox(
+                    isRefreshing = isLoading,
+                    onRefresh = { viewModel.handle(CoinsAction.RefreshCoins(isSwipe = true)) },
+                    modifier = Modifier.fillMaxSize(),
+                    state = pullRefreshState,
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullRefreshState,
+                            isRefreshing = isLoading,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                            color = PrimaryNeon,
+                            containerColor = colorScheme.surfaceVariant
                         )
-                    ),
-                    contentPadding = PaddingValues(
-                        top = paddingValues.calculateTopPadding(),
-                        bottom = paddingValues.calculateBottomPadding() + 16.dp
-                    )
-                ) {
-                    items(filteredCoins) { coin ->
-                        CoinItem(
-                            coin = coin,
-                            onClick = { onNavigateToDetails(coin.id) },
-                            onFavoriteClick = { viewModel.handle(CoinsAction.ToggleFavorite(coin.id)) }
-                        )
-                        VerticalSpacer(8.dp)
                     }
-                    item {
-                        VerticalSpacer(96.dp)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    colorScheme.primary,
+                                    colorScheme.surfaceVariant
+                                )
+                            )
+                        ),
+                        contentPadding = PaddingValues(
+                            top = paddingValues.calculateTopPadding(),
+                            bottom = paddingValues.calculateBottomPadding() + 16.dp
+                        )
+                    ) {
+                        itemsIndexed(filteredCoins) { index, coin ->
+                            if (index >= filteredCoins.size - 3 && !state.isLoadingMore && state.hasMorePages && state.filterType == FilterType.ALL) {
+                                LaunchedEffect(index) {
+                                    viewModel.handle(CoinsAction.LoadNextPage)
+                                }
+                            }
+                            CoinItem(
+                                coin = coin,
+                                onClick = { onNavigateToDetails(coin.id) },
+                                onFavoriteClick = { viewModel.handle(CoinsAction.ToggleFavorite(coin.id)) }
+                            )
+                            VerticalSpacer(8.dp)
+                        }
+
+                        if (state.isLoadingMore && state.filterType == FilterType.ALL) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(28.dp),
+                                        color = PrimaryNeon,
+                                        strokeWidth = 2.dp
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            VerticalSpacer(96.dp)
+                        }
                     }
                 }
             }

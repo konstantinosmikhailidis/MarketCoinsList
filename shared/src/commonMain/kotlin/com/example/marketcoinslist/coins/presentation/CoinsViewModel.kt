@@ -25,7 +25,6 @@ class CoinsViewModel(
     processor = processor,
     stateUiMapper = CoinsStateMapper()
 ) {
-
     init {
         repository.getCoins()
             .onEach { coins ->

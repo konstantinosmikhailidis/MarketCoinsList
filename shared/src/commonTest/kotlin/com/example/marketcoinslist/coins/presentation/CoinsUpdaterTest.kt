@@ -13,31 +13,53 @@ class CoinsUpdaterTest {
     private val updater = CoinsUpdater()
 
     @Test
-    fun `RefreshCoins action should not change state but emit LoadCoins effect and ShowLoadingAnimation event`() {
+    fun `RefreshCoins action should reset page to 1 and emit LoadCoins effect`() {
         // Arrange
-        val initialState = CoinsState()
-        val action = CoinsAction.RefreshCoins
+        val initialState = CoinsState(currentPage = 3, hasMorePages = false)
+        val action = CoinsAction.RefreshCoins()
 
         // Act
         val result = updater.update(action, initialState)
 
         // Assert
-        assertEquals(
-            initialState,
-            result.state,
-            "State should remain unchanged"
-        )
+        assertEquals(1, result.state.currentPage)
+        assertTrue(result.state.hasMorePages)
         assertTrue(
             result.effects.contains(CoinsSideEffect.LoadCoins),
             "Should emit LoadCoins effect"
         )
+    }
 
-        val event = result.events.firstOrNull() as? CoinsEvent.ShowLoadingAnimation
-        assertNotNull(event, "Should emit ShowLoadingAnimation event")
-        assertNotNull(
-            event.loadingInfo,
-            "LoadingInfo should not be null when starting load"
+    @Test
+    fun `LoadNextPage action should set isLoadingMore to true and emit LoadNextPage effect`() {
+        // Arrange
+        val initialState = CoinsState(currentPage = 1, isLoadingMore = false, hasMorePages = true)
+        val action = CoinsAction.LoadNextPage
+
+        // Act
+        val result = updater.update(action, initialState)
+
+        // Assert
+        assertTrue(result.state.isLoadingMore)
+        assertTrue(
+            result.effects.contains(CoinsSideEffect.LoadNextPage(2)),
+            "Should emit LoadNextPage effect for page 2"
         )
+    }
+
+    @Test
+    fun `PageLoaded action should update currentPage and reset isLoadingMore`() {
+        // Arrange
+        val initialState = CoinsState(currentPage = 1, isLoadingMore = true)
+        val action = CoinsAction.PageLoaded(nextPage = 2, hasMorePages = true)
+
+        // Act
+        val result = updater.update(action, initialState)
+
+        // Assert
+        assertEquals(2, result.state.currentPage)
+        assertEquals(false, result.state.isLoadingMore)
+        assertEquals(true, result.state.hasMorePages)
     }
 
     @Test
