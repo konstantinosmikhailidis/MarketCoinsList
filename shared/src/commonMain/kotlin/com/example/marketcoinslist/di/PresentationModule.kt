@@ -11,11 +11,16 @@ import com.example.marketcoinslist.coin_details.presentation.CoinDetailsViewMode
 import com.example.marketcoinslist.watch_list.presentation.WatchListProcessor
 import com.example.marketcoinslist.watch_list.presentation.WatchListUpdater
 import com.example.marketcoinslist.watch_list.presentation.WatchListViewModel
+import com.example.marketcoinslist.settings.presentation.SettingsProcessor
+import com.example.marketcoinslist.settings.presentation.SettingsUpdater
+import com.example.marketcoinslist.settings.presentation.SettingsViewModel
 import org.koin.dsl.module
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
 
 val presentationModule = module {
-    single<DispatchersProvider> { DispatchersProviderBase() }
+    singleOf(::DispatchersProviderBase) bind DispatchersProvider::class
     
     // Coin List
     factoryOf(::CoinsUpdater)
@@ -31,4 +36,9 @@ val presentationModule = module {
     factoryOf(::WatchListUpdater)
     factoryOf(::WatchListProcessor)
     factoryOf(::WatchListViewModel)
+
+    // Settings
+    factoryOf(::SettingsUpdater)
+    factoryOf(::SettingsProcessor)
+    factoryOf(::SettingsViewModel)
 }

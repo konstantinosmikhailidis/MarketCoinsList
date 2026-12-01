@@ -60,6 +60,7 @@ import com.example.marketcoinslist.theme.StarInactive
 import com.example.marketcoinslist.ui_element.CoinTopBar
 import com.example.marketcoinslist.ui_element.VerticalSpacer
 import com.example.marketcoinslist.utils.EMPTY_VALUE
+import com.example.marketcoinslist.utils.toCurrencySymbol
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import marketcoinslist.shared.generated.resources.Res
@@ -171,6 +172,7 @@ fun CoinsScreen(
                             }
                             CoinItem(
                                 coin = coin,
+                                currency = state.currency,
                                 onClick = { onNavigateToDetails(coin.id) },
                                 onFavoriteClick = { viewModel.handle(CoinsAction.ToggleFavorite(coin.id)) }
                             )
@@ -207,6 +209,7 @@ fun CoinsScreen(
 @Composable
 fun CoinItem(
     coin: Coin,
+    currency: String = "usd",
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -255,7 +258,7 @@ fun CoinItem(
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "$${coin.currentPrice}",
+                    text = "${currency.toCurrencySymbol()}${coin.currentPrice}",
                     style = typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )

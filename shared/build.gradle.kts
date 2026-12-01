@@ -83,6 +83,9 @@ kotlin {
             implementation(libs.haze)
             implementation(libs.haze.blur)
             implementation(libs.haze.glass)
+
+            // DataStore Preferences (Asynchronous Key-Value Cache)
+            implementation(libs.androidx.datastore.preferences.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

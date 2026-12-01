@@ -27,6 +27,8 @@ import marketcoinslist.shared.generated.resources.market_coins_title
 import marketcoinslist.shared.generated.resources.top_fifty
 import org.jetbrains.compose.resources.stringResource
 
+import androidx.compose.material3.IconButton
+
 @Composable
 fun CoinTopBar(
     title: String,

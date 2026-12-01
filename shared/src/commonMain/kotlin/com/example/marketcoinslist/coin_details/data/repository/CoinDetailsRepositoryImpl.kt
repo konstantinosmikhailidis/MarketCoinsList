@@ -9,10 +9,12 @@ import com.example.marketcoinslist.coins.data.mapper.toDomain
 import com.example.marketcoinslist.coins.data.remote.CoinGeckoApi
 import com.example.marketcoinslist.coins.domain.model.Coin
 import com.example.marketcoinslist.database.MarketCoinsDatabase
+import com.example.marketcoinslist.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
@@ -23,7 +25,8 @@ import kotlinx.coroutines.withContext
  */
 class CoinDetailsRepositoryImpl(
     private val api: CoinGeckoApi,
-    private val db: MarketCoinsDatabase
+    private val db: MarketCoinsDatabase,
+    private val settingsRepository: SettingsRepository
 ) : CoinDetailsRepository {
 
     override fun getCoinDetails(id: String): Flow<Coin?> {
@@ -36,7 +39,8 @@ class CoinDetailsRepositoryImpl(
     }
 
     override suspend fun getMarketChart(coinId: String, days: String): MarketChart {
-            val dto = api.getMarketChart(coinId = coinId, days = days)
+            val currency = settingsRepository.getCurrency().first()
+            val dto = api.getMarketChart(coinId = coinId, currency = currency, days = days)
             println("MarketChartDto fetched for $coinId with ${dto.prices.size} prices")
             val prices = dto.prices.mapNotNull { point ->
                 if (point.size >= 2) {

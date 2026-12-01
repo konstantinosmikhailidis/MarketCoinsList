@@ -14,10 +14,13 @@ class CoinsUpdater : StateUpdater<CoinsState, CoinsAction, CoinsSideEffect, Coin
             is CoinsAction.CoinsUpdated -> {
                 StateHolder(currentState.copy(coins = action.coins))
             }
+            is CoinsAction.CurrencyChanged -> {
+                StateHolder(currentState.copy(currency = action.currency))
+            }
             is CoinsAction.RefreshCoins -> {
                 StateHolder(
                     state = currentState.copy(currentPage = 1, hasMorePages = true),
-                    effects = setOf(CoinsSideEffect.LoadCoins),
+                    effects = setOf(CoinsSideEffect.LoadCoins(action.targetCurrency)),
                     events = setOf(
                         if (action.isSwipe) CoinsEvent.ShowLoadingAnimation(null, true)
                         else CoinsEvent.ShowLoadingAnimation(LoadingInfo(), false)
@@ -51,7 +54,7 @@ class CoinsUpdater : StateUpdater<CoinsState, CoinsAction, CoinsSideEffect, Coin
             }
             is CoinsAction.CoinsRefreshed -> {
                 StateHolder(
-                    state = currentState,
+                    state = currentState.copy(currency = action.currency),
                     events = setOf(
                         CoinsEvent.ShowLoadingAnimation(null)
                     )

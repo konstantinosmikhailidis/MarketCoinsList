@@ -14,3 +14,6 @@ data class CoinDetails(val id: String) : Screen
 
 @Serializable
 data object WatchList : Screen
+
+@Serializable
+data object Settings : Screen

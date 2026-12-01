@@ -7,6 +7,7 @@ import com.example.marketcoinslist.core.notification.NotificationInfo
 data class CoinsState(
     val coins: List<Coin> = emptyList(),
     val filterType: FilterType = FilterType.ALL,
+    val currency: String = "usd",
     val currentPage: Int = 1,
     val isLoadingMore: Boolean = false,
     val hasMorePages: Boolean = true
@@ -18,8 +19,9 @@ enum class FilterType {
 
 sealed interface CoinsAction {
     data class CoinsUpdated(val coins: List<Coin>) : CoinsAction
-    data class RefreshCoins(val isSwipe: Boolean = false) : CoinsAction
-    data object CoinsRefreshed : CoinsAction
+    data class CurrencyChanged(val currency: String) : CoinsAction
+    data class RefreshCoins(val isSwipe: Boolean = false, val targetCurrency: String? = null) : CoinsAction
+    data class CoinsRefreshed(val currency: String) : CoinsAction
     data class RefreshFailed(val notificationInfo: NotificationInfo) : CoinsAction
     data class ToggleFavorite(val id: String) : CoinsAction
     data class SetFilter(val filterType: FilterType) : CoinsAction
@@ -29,7 +31,7 @@ sealed interface CoinsAction {
 }
 
 sealed interface CoinsSideEffect {
-    data object LoadCoins : CoinsSideEffect
+    data class LoadCoins(val targetCurrency: String? = null) : CoinsSideEffect
     data class LoadNextPage(val page: Int) : CoinsSideEffect
     data class ToggleFavorite(val id: String) : CoinsSideEffect
 }

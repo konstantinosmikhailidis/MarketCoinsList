@@ -1,5 +1,6 @@
 package com.example.marketcoinslist.navigation
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,11 +21,14 @@ import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import org.koin.compose.viewmodel.koinViewModel
+import com.example.marketcoinslist.settings.presentation.SettingsViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,6 +49,7 @@ import com.example.marketcoinslist.ui_element.GlassBox
 import com.example.marketcoinslist.ui_element.NotificationView
 import com.example.marketcoinslist.utils.EMPTY_VALUE
 import com.example.marketcoinslist.watch_list.presentation.ui.WatchListScreen
+import com.example.marketcoinslist.settings.presentation.ui.SettingsScreen
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
@@ -56,23 +62,31 @@ import dev.chrisbanes.haze.glass.SurfaceProfile
 import dev.chrisbanes.haze.glass.hazeGlass
 import dev.chrisbanes.haze.rememberHazeState
 import marketcoinslist.shared.generated.resources.Res
+import marketcoinslist.shared.generated.resources.coins
 import marketcoinslist.shared.generated.resources.ic_close
 import marketcoinslist.shared.generated.resources.ic_coins
+import marketcoinslist.shared.generated.resources.ic_settings
 import marketcoinslist.shared.generated.resources.market_coins_title
+import marketcoinslist.shared.generated.resources.settings
 import marketcoinslist.shared.generated.resources.watch_list_title
+import marketcoinslist.shared.generated.resources.watches
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-fun CoinNavigation() {
+fun CoinNavigation(
+    settingsViewModel: SettingsViewModel = koinViewModel(),
+) {
     val coinRememberNavigator = rememberCoinNavigator()
+    val settingsState by settingsViewModel.observeUiState().collectAsState()
 
     val notificationInfo =
         rememberSaveable(stateSaver = NotificationInfo.Saver) { mutableStateOf(null) }
     var loadingInfo by rememberSaveable(stateSaver = LoadingInfo.Saver) { mutableStateOf(null) }
 
     val currentDestination = coinRememberNavigator.lastOrNull()
-    val showBottomBar = currentDestination is Coins || currentDestination is WatchList
+    val showBottomBar =
+        currentDestination is Coins || currentDestination is WatchList || currentDestination is Settings
     val hazeState = rememberHazeState()
     val surfaceVariant = colorScheme.surfaceVariant
     Scaffold(
@@ -85,25 +99,16 @@ fun CoinNavigation() {
                             input = HazeInput.Sources(hazeState),
                             style = GlassStyle.regular.then {
                                 shape(RoundedCornerShape(20.dp))
-
-                                // 1. Увеличиваем радиус размытия
                                 optics(
                                     GlassOptics.regular.copy(
                                         blurRadius = OpticalSizeValue.Fixed(15.dp)
                                     )
                                 )
-
-                                // 2. Возвращаем темную тонировку, но почти прозрачную
-                                tint(Color.White.copy(alpha = 0.1f))
-
-                                // Включаем блики и отражения обратно (можно подобрать интенсивность)
+                                tint(surfaceVariant.copy(alpha = settingsState.navBarAlpha))
                                 specularIntensity(0.5f)
                                 ambientResponse(0.5f)
-                                // Добавляем четкую тонкую грань, чтобы панель читалась на фоне
                                 edgeShadow(Color.Black.copy(alpha = 0.3f))
                                 edgeSoftness(1.dp)
-
-                                // Остальные настройки можно оставить как были
                                 chromaticAberrationStrength(0f)
                                 whitePoint(0f)
                                 surfaceProfile(SurfaceProfile.Circle)
@@ -129,61 +134,124 @@ fun CoinNavigation() {
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(
+                            Card(
                                 modifier = Modifier
-                                    .clickable {
-                                        if (currentDestination !is Coins) {
-                                            coinRememberNavigator.clear()
-                                            coinRememberNavigator.add(Coins)
-                                        }
-                                    },
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .padding(vertical = 8.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (currentDestination is Coins)
+                                        colorScheme.surface else Color.Transparent
+                                ),
+                                border = BorderStroke(
+                                    color = if (currentDestination is Coins) colorScheme.onPrimary else Color.Transparent,
+                                    width = 0.25.dp
+                                ),
+                                shape = RoundedCornerShape(20.dp),
+                                onClick = {
+                                    if (currentDestination !is Coins) {
+                                        coinRememberNavigator.clear()
+                                        coinRememberNavigator.add(Coins)
+                                    }
+                                }
                             ) {
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_coins),
-                                    contentDescription = stringResource(Res.string.market_coins_title),
-                                    tint = if (currentDestination is Coins)
-                                        PrimaryNeon
-                                    else
-                                        colorScheme.onSurface
-                                )
-                                Text(
-                                    text = stringResource(Res.string.market_coins_title),
-                                    style = typography.bodyMedium,
-                                    color = if (currentDestination is Coins)
-                                        PrimaryNeon
-                                    else
-                                        colorScheme.onSurface
-                                )
+                                Column(
+                                    modifier = Modifier
+                                        .padding(vertical = 4.dp, horizontal = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(
+                                        painter = painterResource(Res.drawable.ic_coins),
+                                        modifier = Modifier.size(18.dp),
+                                        contentDescription = stringResource(Res.string.market_coins_title),
+                                        tint = colorScheme.onPrimary
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.coins),
+                                        style = typography.labelMedium,
+                                        color = colorScheme.onPrimary
+                                    )
+                                }
                             }
-                            Column(
+                            Card(
                                 modifier = Modifier
-                                    .padding(vertical = 8.dp)
-                                    .clickable {
-                                        if (currentDestination !is WatchList) {
-                                            coinRememberNavigator.clear()
-                                            coinRememberNavigator.add(WatchList)
-                                        }
-                                    },
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                    .padding(vertical = 8.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (currentDestination is WatchList) colorScheme.surface else Color.Transparent
+                                ),
+                                border = BorderStroke(
+                                    color = if (currentDestination is WatchList)
+                                        colorScheme.onPrimary
+                                    else
+                                        Color.Transparent,
+                                    width = 0.25.dp
+                                ),
+                                shape = RoundedCornerShape(20.dp),
+                                onClick = {
+                                    if (currentDestination !is WatchList) {
+                                        coinRememberNavigator.clear()
+                                        coinRememberNavigator.add(WatchList)
+                                    }
+                                }
                             ) {
-                                Text(
-                                    text = "★",
-                                    style = typography.bodyMedium,
-                                    color = if (currentDestination is WatchList)
-                                        StarActive
-                                    else
-                                        colorScheme.onSurface
-                                )
-                                Text(
-                                    text = stringResource(Res.string.watch_list_title),
-                                    style = typography.bodyMedium,
-                                    color = if (currentDestination is WatchList)
-                                        StarActive
-                                    else
-                                        colorScheme.onSurface
-                                )
+                                Column(
+                                    modifier = Modifier
+                                        .padding(vertical = 4.dp, horizontal = 16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = "★",
+                                        style = typography.labelMedium,
+                                        color = colorScheme.onPrimary
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.watches),
+                                        style = typography.labelMedium,
+                                        color = colorScheme.onPrimary
+                                    )
+                                }
                             }
+                            Card(
+                                modifier = Modifier
+                                    .padding(vertical = 8.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (currentDestination is Settings)
+                                        colorScheme.surface
+                                    else
+                                        Color.Transparent
+                                ),
+                                border = BorderStroke(
+                                    color = if (currentDestination is Settings)
+                                        colorScheme.onPrimary
+                                    else
+                                        Color.Transparent,
+                                    width = 0.25.dp
+                                ),
+                                shape = RoundedCornerShape(20.dp),
+                                onClick = {
+                                    if (currentDestination !is Settings) {
+                                        coinRememberNavigator.clear()
+                                        coinRememberNavigator.add(Settings)
+                                    }
+                                }
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .padding(vertical = 4.dp, horizontal = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(
+                                        painter = painterResource(Res.drawable.ic_settings),
+                                        modifier = Modifier.size(18.dp),
+                                        contentDescription = stringResource(Res.string.settings),
+                                        tint = colorScheme.onPrimary
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.settings),
+                                        style = typography.labelMedium,
+                                        color = colorScheme.onPrimary
+                                    )
+                                }
+                            }
+
                         }
                     }
                 }
@@ -241,6 +309,14 @@ fun CoinNavigation() {
                         }
                     )
                 }
+                entry<Settings> {
+                    SettingsScreen(
+                        hazeState = hazeState,
+                        onShowNotification = {
+                            notificationInfo.value = it
+                        }
+                    )
+                }
             }
         )
     }
@@ -262,5 +338,8 @@ fun CoinNavigation() {
             })
     }
 
-    CircleLoader(loadingInfo = loadingInfo)
+    CircleLoader(
+        loadingInfo = loadingInfo,
+        colorCircle = PrimaryNeon
+    )
 }

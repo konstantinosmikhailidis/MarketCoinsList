@@ -25,7 +25,7 @@ class CoinsUpdaterTest {
         assertEquals(1, result.state.currentPage)
         assertTrue(result.state.hasMorePages)
         assertTrue(
-            result.effects.contains(CoinsSideEffect.LoadCoins),
+            result.effects.contains(CoinsSideEffect.LoadCoins()),
             "Should emit LoadCoins effect"
         )
     }

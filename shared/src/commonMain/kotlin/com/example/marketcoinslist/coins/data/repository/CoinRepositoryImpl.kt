@@ -8,16 +8,19 @@ import com.example.marketcoinslist.coins.data.mapper.toEntity
 import com.example.marketcoinslist.coins.data.remote.CoinGeckoApi
 import com.example.marketcoinslist.coins.domain.model.Coin
 import com.example.marketcoinslist.coins.domain.repository.CoinRepository
+import com.example.marketcoinslist.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class CoinRepositoryImpl(
     private val api: CoinGeckoApi,
-    private val db: MarketCoinsDatabase
+    private val db: MarketCoinsDatabase,
+    private val settingsRepository: SettingsRepository
 ) : CoinRepository {
 
     override fun getCoins(): Flow<List<Coin>> {
@@ -30,9 +33,10 @@ class CoinRepositoryImpl(
         }
     }
 
-    override suspend fun refreshCoins(page: Int, perPage: Int): Result<Boolean> {
+    override suspend fun refreshCoins(page: Int, perPage: Int, currency: String?): Result<Boolean> {
         return try {
-            val remoteCoins = api.getCoinsMarkets(page = page, perPage = perPage)
+            val targetCurrency = currency ?: settingsRepository.getCurrency().first()
+            val remoteCoins = api.getCoinsMarkets(currency = targetCurrency, page = page, perPage = perPage)
             withContext(Dispatchers.IO) {
                 db.marketCoinsDatabaseQueries.transaction {
                     remoteCoins.forEach { dto ->

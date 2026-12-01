@@ -17,6 +17,7 @@ fun rememberCoinNavigator(): NavBackStack<NavKey> {
                     subclass(Coins::class, Coins.serializer())
                     subclass(CoinDetails::class, CoinDetails.serializer())
                     subclass(WatchList::class, WatchList.serializer())
+                    subclass(Settings::class, Settings.serializer())
                 }
             }
         },
