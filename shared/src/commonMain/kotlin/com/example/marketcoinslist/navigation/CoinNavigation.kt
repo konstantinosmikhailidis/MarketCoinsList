@@ -143,7 +143,7 @@ fun CoinNavigation(
                                 ),
                                 border = BorderStroke(
                                     color = if (currentDestination is Coins) colorScheme.onPrimary else Color.Transparent,
-                                    width = 0.25.dp
+                                    width = 1.dp
                                 ),
                                 shape = RoundedCornerShape(20.dp),
                                 onClick = {
@@ -182,7 +182,7 @@ fun CoinNavigation(
                                         colorScheme.onPrimary
                                     else
                                         Color.Transparent,
-                                    width = 0.25.dp
+                                    width = 1.dp
                                 ),
                                 shape = RoundedCornerShape(20.dp),
                                 onClick = {
@@ -223,7 +223,7 @@ fun CoinNavigation(
                                         colorScheme.onPrimary
                                     else
                                         Color.Transparent,
-                                    width = 0.25.dp
+                                    width = 1.dp
                                 ),
                                 shape = RoundedCornerShape(20.dp),
                                 onClick = {
