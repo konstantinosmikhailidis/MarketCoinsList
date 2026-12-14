@@ -75,7 +75,7 @@ Run the tests using:
 ### Build & Run
 1. Clone the repository:
    ```bash
-   git clone https://github.com/YourUsername/MarketCoinsList.git
+   git clone https://github.com/konstantinosmikhailidis/MarketCoinsList.git
    ```
 2. Open the project in Android Studio.
 3. **Android**: Select the `androidApp` configuration and press **Run** (▶️).
